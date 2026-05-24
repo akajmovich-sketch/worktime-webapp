@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Учёт рабочих часов</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #1a1a1a);
+      min-height: 100vh;
+      padding: 20px 16px 28px;
+    }
+
+    .app {
+      max-width: 420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .header {
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--tg-theme-hint-color, #8e8e93);
+    }
+
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #f2f2f7);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--tg-theme-hint-color, #8e8e93);
+      margin-bottom: 10px;
+    }
+
+  /* --- Дата --- */
+    .date-input {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 17px;
+      font-weight: 500;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #1a1a1a);
+      outline: none;
+    }
+
+    .date-input:focus {
+      box-shadow: 0 0 0 2px var(--tg-theme-button-color, #2481cc);
+    }
+
+  /* --- Часы --- */
+    .hours-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-button-color, #2481cc);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .step-btn:active {
+      transform: scale(0.92);
+      opacity: 0.75;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hours-value-wrap {
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .hours-value {
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--tg-theme-text-color, #1a1a1a);
+      cursor: pointer;
+      border-bottom: 2px dashed var(--tg-theme-hint-color, #c7c7cc);
+      padding-bottom: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .hours-value:active {
+      color: var(--tg-theme-button-color, #2481cc);
+    }
+
+    .hours-input {
+      width: 120px;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 36px;
+      font-weight: 700;
+      text-align: center;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #1a1a1a);
+      outline: none;
+    }
+
+    .hours-input:focus {
+      box-shadow: 0 0 0 2px var(--tg-theme-button-color, #2481cc);
+    }
+
+    .hours-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--tg-theme-hint-color, #8e8e93);
+    }
+
+    .slider-wrap {
+      padding: 0 4px;
+    }
+
+    .hours-slider {
+      width: 100%;
+      height: 6px;
+      appearance: none;
+      border-radius: 999px;
+      background: var(--tg-theme-bg-color, #ffffff);
+      outline: none;
+    }
+
+    .hours-slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--tg-theme-button-color, #2481cc);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .hours-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: var(--tg-theme-button-color, #2481cc);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--tg-theme-hint-color, #8e8e93);
+    }
+
+  /* --- Кнопка --- */
+    .submit-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .error-msg {
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      color: #ff3b30;
+      margin-top: -8px;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Рабочие часы</h1>
+      <p>Выберите дату и укажите, сколько часов отработали</p>
+    </header>
+
+    <section class="card">
+      <label class="field-label" for="work-date">Дата</label>
+      <input type="date" id="work-date" class="date-input">
+    </section>
+
+    <section class="card">
+      <span class="field-label">Количество часов</span>
+
+      <div class="hours-display">
+        <button type="button" class="step-btn" id="btn-minus" aria-label="Уменьшить">−</button>
+
+        <div class="hours-value-wrap">
+          <div class="hours-value" id="hours-display" title="Нажмите для ручного ввода">4,0</div>
+          <input type="text" inputmode="decimal" class="hours-input" id="hours-input" hidden>
+          <div class="hours-hint">Нажмите на число для ручного ввода</div>
+        </div>
+
+        <button type="button" class="step-btn" id="btn-plus" aria-label="Увеличить">+</button>
+      </div>
+
+      <div class="slider-wrap">
+        <input type="range" class="hours-slider" id="hours-slider" min="0.5" max="10" step="0.5" value="4">
+        <div class="slider-labels">
+          <span>0,5 ч</span>
+          <span>10 ч</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="error-msg" id="error-msg"></p>
+
+    <button type="button" class="submit-btn" id="submit-btn">Отправить</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+
+    const MIN_HOURS = 0.5;
+    const MAX_HOURS = 10;
+    const STEP = 0.5;
+    const DEFAULT_HOURS = 4;
+
+    const dateInput = document.getElementById("work-date");
+    const hoursDisplay = document.getElementById("hours-display");
+    const hoursInput = document.getElementById("hours-input");
+    const hoursSlider = document.getElementById("hours-slider");
+    const btnMinus = document.getElementById("btn-minus");
+    const btnPlus = document.getElementById("btn-plus");
+    const submitBtn = document.getElementById("submit-btn");
+    const errorMsg = document.getElementById("error-msg");
+
+    let currentHours = DEFAULT_HOURS;
+
+    /* --- Инициализация Telegram Web App --- */
+    tg.ready();
+    tg.expand();
+
+    /* --- Дата: сегодня по умолчанию --- */
+    function getTodayISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    dateInput.value = getTodayISO();
+    dateInput.max = getTodayISO();
+
+    /* --- Форматирование часов для отображения (запятая) --- */
+    function formatHoursDisplay(value) {
+      return value.toFixed(1).replace(".", ",");
+    }
+
+    /* --- Нормализация ручного ввода: "4,5" / "4.5" → число --- */
+    function parseHoursInput(raw) {
+      if (typeof raw !== "string") return null;
+
+      const cleaned = raw
+        .trim()
+        .replace(/\s/g, "")
+        .replace(",", ".");
+
+      if (cleaned === "" || cleaned === ".") return null;
+
+      const number = Number(cleaned);
+      if (Number.isNaN(number)) return null;
+
+      return number;
+    }
+
+    /* --- Приведение к шагу 0.5 и диапазону 0.5–10 --- */
+    function normalizeHours(value) {
+      let hours = Math.round(value / STEP) * STEP;
+      hours = Math.max(MIN_HOURS, Math.min(MAX_HOURS, hours));
+      return Number(hours.toFixed(1));
+    }
+
+    function showError(text) {
+      errorMsg.textContent = text;
+      errorMsg.classList.add("visible");
+    }
+
+    function hideError() {
+      errorMsg.textContent = "";
+      errorMsg.classList.remove("visible");
+    }
+
+    function updateUI() {
+      hoursDisplay.textContent = formatHoursDisplay(currentHours);
+      hoursSlider.value = currentHours;
+      btnMinus.disabled = currentHours <= MIN_HOURS;
+      btnPlus.disabled = currentHours >= MAX_HOURS;
+    }
+
+    function setHours(value) {
+      currentHours = normalizeHours(value);
+      updateUI();
+      hideError();
+    }
+
+    /* --- Кнопки + / − --- */
+    btnMinus.addEventListener("click", () => {
+      setHours(currentHours - STEP);
+    });
+
+    btnPlus.addEventListener("click", () => {
+      setHours(currentHours + STEP);
+    });
+
+    /* --- Ползунок --- */
+    hoursSlider.addEventListener("input", () => {
+      setHours(Number(hoursSlider.value));
+    });
+
+    /* --- Ручной ввод по клику на число --- */
+    function startManualEdit() {
+      hoursDisplay.hidden = true;
+      hoursInput.hidden = false;
+      hoursInput.value = formatHoursDisplay(currentHours);
+      hoursInput.focus();
+      hoursInput.select();
+    }
+
+    function finishManualEdit() {
+      const parsed = parseHoursInput(hoursInput.value);
+
+      if (parsed === null) {
+        showError("Введите число, например: 4,5 или 7");
+      } else if (parsed < MIN_HOURS || parsed > MAX_HOURS) {
+        showError(`Допустимо от ${formatHoursDisplay(MIN_HOURS)} до ${formatHoursDisplay(MAX_HOURS)} часов`);
+      } else {
+        setHours(parsed);
+      }
+
+      hoursInput.hidden = true;
+      hoursDisplay.hidden = false;
+    }
+
+    hoursDisplay.addEventListener("click", startManualEdit);
+
+    hoursInput.addEventListener("blur", finishManualEdit);
+
+    hoursInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        hoursInput.blur();
+      }
+      if (event.key === "Escape") {
+        hoursInput.hidden = true;
+        hoursDisplay.hidden = false;
+        hideError();
+      }
+    });
+
+    /* --- Отправка данных в Telegram --- */
+    submitBtn.addEventListener("click", () => {
+      hideError();
+
+      if (!dateInput.value) {
+        showError("Выберите дату");
+        return;
+      }
+
+      tg.sendData(`${dateInput.value};${currentHours}`);
+      tg.close();
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
